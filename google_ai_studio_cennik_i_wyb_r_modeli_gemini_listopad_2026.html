@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google AI Studio – Cennik i Wydajność Modeli Gemini (Listopad 2026)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        google: {
+                            blue: '#1a73e8',
+                            blueDark: '#8ab4f8',
+                            surfaceDark: '#131314',
+                            cardDark: '#1e1f20',
+                            borderDark: '#333537',
+                            surfaceLight: '#f8fafd',
+                            cardLight: '#ffffff',
+                            borderLight: '#e1e3e6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Niestandardowe suwaki i przewijanie */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+        }
+        .dark input[type="range"]::-webkit-slider-runnable-track {
+            background: #333537;
+        }
+        html:not(.dark) input[type="range"]::-webkit-slider-runnable-track {
+            background: #dfe3e8;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        /* Tooltip */
+        .tooltip-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 260px;
+            z-index: 50;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            pointer-events: none;
+        }
+        .tooltip-container:hover .tooltip-text,
+        .tooltip-container:focus-within .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        @media (max-width: 640px) {
+            .tooltip-text {
+                left: 0;
+                transform: translateX(-20%);
+                width: 220px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-google-surfaceLight text-slate-900 dark:bg-google-surfaceDark dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Nagłówek (Navbar) -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-[#131314]/85 border-b border-google-borderLight dark:border-google-borderDark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Google AI Studio</h1>
+                        <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                            Stan: Listopad 2026
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Cennik API, benchmarki wydajności & inteligentny dobór modeli Gemini</p>
+                </div>
+            </div>
+
+            <!-- Nawigacja zakładek + przełącznik motywu -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <nav class="hidden md:flex bg-slate-100 dark:bg-google-cardDark p-1 rounded-xl border border-slate-200 dark:border-google-borderDark" role="tablist">
+                    <button onclick="switchTab('recommender')" id="tab-btn-recommender" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                        Kreator Modelu
+                    </button>
+                    <button onclick="switchTab('calculator')" id="tab-btn-calculator" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        Kalkulator Kosztów
+                    </button>
+                    <button onclick="switchTab('benchmarks')" id="tab-btn-benchmarks" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        Tabela i Wykresy
+                    </button>
+                </nav>
+
+                <!-- Przycisk porównywarki Head-to-Head -->
+                <button onclick="openCompareModal()" id="compare-header-btn" class="relative px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 transition flex items-center gap-1.5">
+                    <i data-lucide="git-compare" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Porównaj</span>
+                    <span id="compare-count-badge" class="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-xs font-bold">2</span>
+                </button>
+
+                <!-- Przełącznik Dark/Light -->
+                <button onclick="toggleTheme()" aria-label="Przełącz motyw" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-google-cardDark dark:hover:bg-slate-800 border border-slate-200 dark:border-google-borderDark text-slate-700 dark:text-slate-300 transition">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobilna nawigacja zakładek -->
+        <div class="md:hidden px-4 pb-3">
+            <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-google-cardDark p-1 rounded-xl border border-slate-200 dark:border-google-borderDark">
+                <button onclick="switchTab('recommender')" id="mob-tab-btn-recommender" class="mob-tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm">
+                    <i data-lucide="compass" class="w-3.5 h-3.5"></i> Kreator
+                </button>
+                <button onclick="switchTab('calculator')" id="mob-tab-btn-calculator" class="mob-tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Kalkulator
+                </button>
+                <button onclick="switchTab('benchmarks')" id="mob-tab-btn-benchmarks" class="mob-tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Tabela & Wykres
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Baner informacyjny o promocjach cenowych w listopadzie 2026 -->
+    <div class="bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-800/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+            <div class="flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                <span>
+                    <strong>Uwaga na ceny promocyjne (Listopad 2026):</strong> Modele <strong>Gemini 4 Carbon</strong> oraz <strong>Gemini 4 Argon</strong> kosztują $2/$10 tylko do <strong>30.11.2026</strong> (od 1.12.2026 wzrost do $4/$20). <strong>Gemini 3.8 Flash</strong> ma stawkę promocyjną $0.75/$3.75 do <strong>31.12.2026</strong>.
+                </span>
+            </div>
+            <button onclick="switchTab('calculator'); document.getElementById('future-pricing-toggle').checked = true; updateCalculator();" class="shrink-0 underline font-semibold hover:text-amber-700 dark:hover:text-amber-100">
+                Symuluj ceny po podwyżkach &rarr;
+            </button>
+        </div>
+    </div>
+
+    <!-- Główny obszar roboczy -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================================== -->
+        <!-- MODUŁ 1: KREATOR WYBORU MODELU (REKOMENDATOR AI)                      -->
+        <!-- ===================================================================== -->
+        <section id="section-recommender" class="tab-section space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Kreator Wyboru Modelu Gemini</h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        Wskaż profil zadania, priorytet oraz ograniczenia techniczne – algorytm dopasuje optymalny model na podstawie wyników benchmarków (listopad 2026) i aktualnych stawek API.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Panel konfiguracji (Lewa kolumna - 7/12) -->
+                <div class="lg:col-span-7 space-y-6 bg-white dark:bg-google-cardDark p-5 sm:p-6 rounded-2xl border border-google-borderLight dark:border-google-borderDark shadow-sm">
+                    
+                    <!-- Krok 1: Typ zadania -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+                            1. Wybierz główne zastosowanie (Typ zadania)
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="task-options">
+                            <!-- Generowane dynamicznie z JS -->
+                        </div>
+                    </div>
+
+                    <!-- Krok 2: Priorytet optymalizacji -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+                            2. Twój główny priorytet
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="priority-options">
+                            <!-- Generowane dynamicznie z JS -->
+                        </div>
+                    </div>
+
+                    <!-- Krok 3: Wymagania dodatkowe -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+                            3. Wymagania dodatkowe i optymalizacja kosztów
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-google-borderDark hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer transition bg-slate-50/50 dark:bg-slate-900/30">
+                                <input type="checkbox" id="req-free-tier" onchange="updateRecommender()" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
+                                <div>
+                                    <span class="block text-sm font-semibold">Darmowy tier</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400">Dostępny za $0 w AI Studio</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-google-borderDark hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer transition bg-slate-50/50 dark:bg-slate-900/30">
+                                <input type="checkbox" id="req-long-context" onchange="updateRecommender()" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
+                                <div>
+                                    <span class="block text-sm font-semibold">Kontekst &gt; 200k</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400">Bez dopłaty za długi kontekst</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-google-borderDark hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer transition bg-slate-50/50 dark:bg-slate-900/30">
+                                <input type="checkbox" id="req-batch" onchange="updateRecommender()" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
+                                <div>
+                                    <span class="block text-sm font-semibold">Batch API (-50%)</span>
+                                    <span class="block text-xs text-slate-500 dark:text-slate-400">Przetwarzanie asynchroniczne</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Przełącznik uwzględnienia cen grudniowych w rekomendatorze -->
+                    <div class="pt-2 border-t border-slate-200 dark:border-google-borderDark flex items-center justify-between">
+                        <span class="text-xs text-slate-600 dark:text-slate-400">Uwzględnij cennik po podwyżkach (Grudzień 2026 / Styczeń 2027)</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="rec-future-prices" onchange="updateRecommender()" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Wyniki rekomendacji (Prawa kolumna - 5/12) -->
+                <div class="lg:col-span-5 space-y-4" id="recommender-results">
+                    <!-- Wypełniane dynamicznie przez JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODUŁ 2: KALKULATOR KOSZTÓW API                                       -->
+        <!-- ===================================================================== -->
+        <section id="section-calculator" class="tab-section hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Interaktywny Kalkulator Kosztów API</h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                        Oszacuj miesięczne wydatki w USD oraz PLN dla wszystkich 8 modeli Gemini z uwzględnieniem Context Caching, Batch API oraz zmian cennika.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 text-xs bg-white dark:bg-google-cardDark px-3 py-2 rounded-xl border border-google-borderLight dark:border-google-borderDark">
+                    <span class="text-slate-500 dark:text-slate-400">Kurs przeliczeniowy:</span>
+                    <span class="font-mono font-semibold">1 USD = 4.00 PLN</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Parametry ruchu (4/12) -->
+                <div class="lg:col-span-4 space-y-5 bg-white dark:bg-google-cardDark p-5 sm:p-6 rounded-2xl border border-google-borderLight dark:border-google-borderDark shadow-sm h-fit">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-blue-500"></i>
+                        Parametry obciążenia
+                    </h3>
+
+                    <!-- Liczba zapytań -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="calc-requests" class="text-sm font-medium">Zapytania miesięcznie</label>
+                            <input type="number" id="calc-requests-num" value="50000" min="100" max="10000000" step="1000" oninput="syncCalcInput('requests', this.value)" class="w-28 text-right font-mono text-sm px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <input type="range" id="calc-requests" min="1000" max="1000000" step="1000" value="50000" oninput="syncCalcSlider('requests', this.value)" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>1 tys.</span>
+                            <span>500 tys.</span>
+                            <span>1 mln+</span>
+                        </div>
+                    </div>
+
+                    <!-- Średni Input -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="calc-input" class="text-sm font-medium">Tokeny wejściowe (Input / zapytanie)</label>
+                            <input type="number" id="calc-input-num" value="4000" min="50" max="1000000" step="100" oninput="syncCalcInput('input', this.value)" class="w-28 text-right font-mono text-sm px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <input type="range" id="calc-input" min="100" max="250000" step="100" value="4000" oninput="syncCalcSlider('input', this.value)" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>100</span>
+                            <span>125k</span>
+                            <span>250k+</span>
+                        </div>
+                    </div>
+
+                    <!-- Średni Output + Thinking tokens tooltip -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-1.5">
+                                <label for="calc-output" class="text-sm font-medium">Tokeny wyjściowe (Output)</label>
+                                <div class="tooltip-container">
+                                    <i data-lucide="help-circle" class="w-4 h-4 text-slate-400 hover:text-blue-500 cursor-help"></i>
+                                    <div class="tooltip-text p-3 rounded-xl bg-slate-900 text-white text-xs shadow-xl border border-slate-700 leading-relaxed">
+                                        <strong>Thinking Tokens (Tokeny myślenia):</strong> W modelach Gemini z funkcją rozumowania (np. Neon, Carbon, Hydrogen) wewnętrzny łańcuch myśli generowany przed odpowiedzią jest rozliczany jako tokeny wyjściowe (Output).
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="number" id="calc-output-num" value="800" min="10" max="65000" step="50" oninput="syncCalcInput('output', this.value)" class="w-28 text-right font-mono text-sm px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <input type="range" id="calc-output" min="50" max="16000" step="50" value="800" oninput="syncCalcSlider('output', this.value)" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+                            <span>50</span>
+                            <span>8k</span>
+                            <span>16k+</span>
+                        </div>
+                    </div>
+
+                    <!-- Context Caching % -->
+                    <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-google-borderDark">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-1.5">
+                                <label for="calc-cache" class="text-sm font-medium">Trafienia Context Caching</label>
+                                <div class="tooltip-container">
+                                    <i data-lucide="help-circle" class="w-4 h-4 text-slate-400 hover:text-blue-500 cursor-help"></i>
+                                    <div class="tooltip-text p-3 rounded-xl bg-slate-900 text-white text-xs shadow-xl border border-slate-700 leading-relaxed">
+                                        <strong>Context Caching:</strong> Pozwala buforować powtarzalne prefiksy (np. długie dokumenty, instrukcje systemowe, bazę kodu). Tokeny odczytane z pamięci podręcznej kosztują o <strong>90%–95% mniej</strong> niż standardowy Input.
+                                    </div>
+                                </div>
+                            </div>
+                            <span id="calc-cache-val" class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">30%</span>
+                        </div>
+                        <input type="range" id="calc-cache" min="0" max="95" step="5" value="30" oninput="updateCalculator()" class="w-full">
+                    </div>
+
+                    <!-- Przełączniki opcji -->
+                    <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-google-borderDark">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm font-medium">Batch API (-50% ceny)</span>
+                                <div class="tooltip-container">
+                                    <i data-lucide="help-circle" class="w-4 h-4 text-slate-400 hover:text-blue-500 cursor-help"></i>
+                                    <div class="tooltip-text p-3 rounded-xl bg-slate-900 text-white text-xs shadow-xl border border-slate-700 leading-relaxed">
+                                        <strong>Batch API:</strong> Asynchroniczne przetwarzanie wsadowe z czasem realizacji do 24h. Obniża koszt tokenów Input i Output o dokładnie <strong>50%</strong>.
+                                    </div>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="batch-toggle" onchange="updateCalculator()" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="block text-sm font-medium text-amber-700 dark:text-amber-400">Symulacja cen po podwyżkach</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400">Grudzień 2026 / Styczeń 2027</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="future-pricing-toggle" onchange="updateCalculator()" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Podsumowanie wolumenu tokenów -->
+                    <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs space-y-1.5 font-mono">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500 dark:text-slate-400">Miesięczny Input:</span>
+                            <span id="summary-total-input" class="font-semibold">200.0M tok.</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500 dark:text-slate-400">Miesięczny Output:</span>
+                            <span id="summary-total-output" class="font-semibold">40.0M tok.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wyniki kalkulatora: Tabela i wykres słupkowy (8/12) -->
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="bg-white dark:bg-google-cardDark p-5 sm:p-6 rounded-2xl border border-google-borderLight dark:border-google-borderDark shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h3 class="text-base font-bold">Porównanie kosztów miesięcznych wg modelu</h3>
+                            <span id="calc-mode-badge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                                Ceny aktualne: Listopad 2026
+                            </span>
+                        </div>
+
+                        <div class="space-y-3.5" id="calculator-bars-container">
+                            <!-- Generowane dynamicznie przez JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODUŁ 3: TABELA PORÓWNAWCZA I WYKRESY WYDAJNOŚCI                      -->
+        <!-- ===================================================================== -->
+        <section id="section-benchmarks" class="tab-section hidden space-y-8">
+            
+            <!-- Wykres rozrzutu (Scatter Plot): Cena vs Wydajność -->
+            <div class="bg-white dark:bg-google-cardDark p-5 sm:p-6 rounded-2xl border border-google-borderLight dark:border-google-borderDark shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-blue-500"></i>
+                            Granica Efektywności (Pareto Frontier): Cena vs Inteligencja
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                            Zestawienie wyniku <strong>Artificial Analysis Intelligence Index</strong> ze średnim kosztem mieszanym (3:1 Input/Output za 1M tokenów). Najedź na punkt, aby zobaczyć szczegóły.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Na granicy Pareto (Najbardziej opłacalne)
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Pozostałe modele
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Kontener Canvas/SVG dla Scatter Plot -->
+                <div class="relative w-full h-[340px] sm:h-[400px] bg-slate-50/70 dark:bg-slate-900/40 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden" id="scatter-wrapper">
+                    <canvas id="paretoCanvas" class="w-full h-full block"></canvas>
+                    <!-- Pływający tooltip wykresu -->
+                    <div id="chart-tooltip" class="hidden absolute pointer-events-none z-30 p-3 rounded-xl bg-slate-900/95 text-white text-xs shadow-xl border border-slate-700 backdrop-blur-sm min-w-[210px]">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtry i Tabela Porównawcza -->
+            <div class="bg-white dark:bg-google-cardDark rounded-2xl border border-google-borderLight dark:border-google-borderDark shadow-sm overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-google-borderLight dark:border-google-borderDark flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold">Pełna Specyfikacja i Benchmarki (Listopad 2026)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kliknij nagłówki kolumn, aby sortować, lub zaznacz do 3 modeli do bezpośredniego porównania.</p>
+                    </div>
+
+                    <!-- Filtry -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filter-series" onchange="renderTable()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="all">Wszystkie generacje</option>
+                            <option value="gen4">Tylko Gemini 4 (Nowości)</option>
+                            <option value="gen3">Gemini 3.x / 2.5</option>
+                        </select>
+
+                        <button id="filter-free-btn" onclick="toggleFreeFilter()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition flex items-center gap-1.5">
+                            <i data-lucide="gift" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>Darmowy Tier</span>
+                        </button>
+
+                        <select id="sort-by" onchange="renderTable()" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                            <option value="aaIndex-desc">Sortuj: AA Index (Malejąco)</option>
+                            <option value="price-asc">Sortuj: Cena (Od najtańszego)</option>
+                            <option value="coding-desc">Sortuj: Kodowanie (Malejąco)</option>
+                            <option value="reasoning-desc">Sortuj: Rozumowanie HLE (Malejąco)</option>
+                            <option value="multimodal-desc">Sortuj: Multimodalność LVBench</option>
+                            <option value="automation-desc">Sortuj: Praca biurowa / Automatyzacja</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Responsywna tabela -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-900/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-google-borderLight dark:border-google-borderDark">
+                                <th class="py-3.5 px-4 text-center w-12">Porównaj</th>
+                                <th class="py-3.5 px-4 min-w-[220px]">Model & ID</th>
+                                <th class="py-3.5 px-4 min-w-[175px]">Cena za 1M tok.<br><span class="font-normal text-[10px] lowercase">(Input / Output / Cached)</span></th>
+                                <th class="py-3.5 px-4 text-center">AA Index</th>
+                                <th class="py-3.5 px-4 min-w-[130px]">Kodowanie<br><span class="font-normal text-[10px]">(CursorBench)</span></th>
+                                <th class="py-3.5 px-4 min-w-[130px]">Rozumowanie<br><span class="font-normal text-[10px]">(HLE-Diamond)</span></th>
+                                <th class="py-3.5 px-4 min-w-[130px]">Multimodalność<br><span class="font-normal text-[10px]">(LVBench)</span></th>
+                                <th class="py-3.5 px-4 min-w-[130px]">Automatyzacja<br><span class="font-normal text-[10px]">(AutomationBench)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="models-table-body" class="divide-y divide-google-borderLight dark:divide-google-borderDark text-sm">
+                            <!-- Generowane dynamicznie przez JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: Porównanie Head-to-Head (2-3 modele) -->
+    <div id="compare-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-google-cardDark w-full max-w-5xl max-h-[90vh] rounded-2xl border border-google-borderLight dark:border-google-borderDark shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-google-borderLight dark:border-google-borderDark flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="git-compare" class="w-5 h-5 text-indigo-500"></i>
+                    <h3 class="text-lg font-bold">Porównanie bezpośrednie (Head-to-Head)</h3>
+                </div>
+                <button onclick="closeCompareModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="compare-modal-content" class="p-6 overflow-y-auto space-y-6">
+                <!-- Generowane dynamicznie przez JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Powiadomienie Toast (zamiast alert()) -->
+    <div id="toast-message" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs sm:text-sm flex items-center gap-2.5">
+        <i data-lucide="info" class="w-4 h-4 text-blue-400 shrink-0"></i>
+        <span id="toast-text">Komunikat</span>
+    </div>
+
+    <!-- Stopka -->
+    <footer class="border-t border-google-borderLight dark:border-google-borderDark py-5 mt-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4">
+            Dane opracowane dla Google AI Studio (Listopad 2026). Wszystkie stawki wyrażone w USD za 1 milion tokenów.
+        </div>
+    </footer>
+
+    <!-- LOGIKA APLIKACJI (JAVASCRIPT) -->
+    <script>
+        // =========================================================================
+        // 1. BAZA DANYCH MODELI GOOGLE GEMINI (STAN NA LISTOPAD 2026)
+        // =========================================================================
+        const GEMINI_MODELS = [
+            {
+                id: 'gemini-4-neon',
+                name: 'Gemini 4 Neon',
+                series: 'gen4',
+                badge: 'Flagowiec',
+                badgeColor: 'purple',
+                releaseDate: '18.11.2026',
+                priceInput: 3.00,
+                priceOutput: 15.00,
+                priceCached: 0.15,
+                batchInput: 1.50,
+                batchOutput: 7.50,
+                futurePriceInput: 3.00,
+                futurePriceOutput: 15.00,
+                futureNote: null,
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~95 tok/s',
+                freeTier: false,
+                benchmarks: {
+                    aaIndex: 61,
+                    coding: 65.4,      // CursorBench 4.1
+                    reasoning: 71.3,   // HLE-Diamond
+                    multimodal: 89.0,  // LVBench
+                    automation: 56.3   // AutomationBench
+                },
+                highlights: 'Najwyższy wynik inteligencji (AA Index 61) oraz lider HLE-Diamond (71.3%) i CursorBench 4.1 (65.4%).',
+                useCases: 'Najtrudniejsze zadania badawcze, agenci autonomiczni, złożone kodowanie, cyberbezpieczeństwo.'
+            },
+            {
+                id: 'gemini-4-carbon',
+                name: 'Gemini 4 Carbon',
+                series: 'gen4',
+                badge: 'Promo do 30.11',
+                badgeColor: 'amber',
+                releaseDate: '10.11.2026',
+                priceInput: 2.00,
+                priceOutput: 10.00,
+                priceCached: 0.10,
+                batchInput: 1.00,
+                batchOutput: 5.00,
+                futurePriceInput: 4.00,
+                futurePriceOutput: 20.00,
+                futureNote: 'Od 1.12.2026: $4.00 / $20.00',
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~110 tok/s',
+                freeTier: false,
+                benchmarks: {
+                    aaIndex: 56,
+                    coding: 61.0,
+                    reasoning: 66.5,
+                    multimodal: 88.5,
+                    automation: 76.0
+                },
+                highlights: 'Świetny balans głębokiego rozumowania (66.5%) i automatyzacji pracy biurowej (76.0%) w cenie promocyjnej.',
+                useCases: 'Głębokie analizy biznesowe, agenci wielokrokowi, praca analityczna.'
+            },
+            {
+                id: 'gemini-4-argon',
+                name: 'Gemini 4 Argon',
+                series: 'gen4',
+                badge: 'Lider Wideo / Promo',
+                badgeColor: 'amber',
+                releaseDate: '30.09.2026',
+                priceInput: 2.00,
+                priceOutput: 10.00,
+                priceCached: 0.10,
+                batchInput: 1.00,
+                batchOutput: 5.00,
+                futurePriceInput: 4.00,
+                futurePriceOutput: 20.00,
+                futureNote: 'Od 1.12.2026: $4.00 / $20.00',
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~115 tok/s',
+                freeTier: false,
+                benchmarks: {
+                    aaIndex: 50,
+                    coding: 57.1,      // Terminal-Bench
+                    reasoning: 56.7,
+                    multimodal: 91.7,  // LVBench - lider wideo
+                    automation: 77.5   // Lider AutomationBench
+                },
+                highlights: 'Absolutny lider multimodalności wideo LVBench (91.7%) oraz automatyzacji biurowej (77.5%).',
+                useCases: 'Analiza długich wideo, finanse, prawo, enterprise workflows.'
+            },
+            {
+                id: 'gemini-4-hydrogen',
+                name: 'Gemini 4 Hydrogen',
+                series: 'gen4',
+                badge: 'Król Opłacalności',
+                badgeColor: 'emerald',
+                releaseDate: '12.11.2026',
+                priceInput: 1.50,
+                priceOutput: 7.50,
+                priceCached: 0.075,
+                batchInput: 0.75,
+                batchOutput: 3.75,
+                futurePriceInput: 1.50,
+                futurePriceOutput: 7.50,
+                futureNote: null,
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~156 tok/s',
+                freeTier: false,
+                benchmarks: {
+                    aaIndex: 54,       // xhigh (51 high)
+                    coding: 53.5,
+                    reasoning: 58.8,
+                    multimodal: 86.0,
+                    automation: 76.1
+                },
+                highlights: 'Następca serii Flash w gen. 4 (~156 tok/s). Wynik 43/43 na PlotlyBench i AA Index 54 przy cenie $1.50/$7.50.',
+                useCases: 'Najlepszy stosunek jakości do ceny i szybkości w generacji 4, analiza danych (43/43 na PlotlyBench).'
+            },
+            {
+                id: 'gemini-3.8-flash',
+                name: 'Gemini 3.8 Flash',
+                series: 'gen3',
+                badge: 'Free Tier / Promo',
+                badgeColor: 'blue',
+                releaseDate: '2026',
+                priceInput: 0.75,
+                priceOutput: 3.75,
+                priceCached: 0.075,
+                batchInput: 0.375,
+                batchOutput: 1.875,
+                futurePriceInput: 1.50,
+                futurePriceOutput: 7.50,
+                futureNote: 'Od 1.01.2027: $1.50 / $7.50',
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~185 tok/s',
+                freeTier: true,
+                benchmarks: {
+                    aaIndex: 45,
+                    coding: 48.0,
+                    reasoning: 46.5,
+                    multimodal: 82.0,
+                    automation: 64.0
+                },
+                highlights: 'Błyskawiczny czas reakcji, darmowy tier w AI Studio oraz promocyjna cena $0.75/$3.75 do końca roku.',
+                useCases: 'Szybkie aplikacje produkcyjne, czatboty, wysoka przepustowość.'
+            },
+            {
+                id: 'gemini-3.1-pro-preview',
+                name: 'Gemini 3.1 Pro',
+                series: 'gen3',
+                badge: 'Legacy Pro',
+                badgeColor: 'slate',
+                releaseDate: '2026',
+                priceInput: 2.00,
+                priceOutput: 12.00,
+                priceCached: 0.20,
+                batchInput: 1.00,
+                batchOutput: 6.00,
+                futurePriceInput: 2.00,
+                futurePriceOutput: 12.00,
+                futureNote: 'Powyżej 200K tok.: $4.00 / $18.00',
+                longContextSurcharge: true,
+                contextWindow: '1M',
+                speed: '~85 tok/s',
+                freeTier: false,
+                benchmarks: {
+                    aaIndex: 47,
+                    coding: 51.0,
+                    reasoning: 49.0,
+                    multimodal: 84.0,
+                    automation: 62.0
+                },
+                highlights: 'Sprawdzony flagowiec poprzedniej generacji. Uwaga: podwojona stawka dla kontekstu >200k tokenów.',
+                useCases: 'Starszy flagowiec serii 3, kompatybilność wsteczna.'
+            },
+            {
+                id: 'gemini-3.5-flash-lite',
+                name: 'Gemini 3.5 Flash-Lite',
+                series: 'gen3',
+                badge: 'Ekonomiczny',
+                badgeColor: 'teal',
+                releaseDate: '2026',
+                priceInput: 0.30,
+                priceOutput: 2.50,
+                priceCached: 0.03,
+                batchInput: 0.15,
+                batchOutput: 1.25,
+                futurePriceInput: 0.30,
+                futurePriceOutput: 2.50,
+                futureNote: null,
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~220 tok/s',
+                freeTier: true,
+                benchmarks: {
+                    aaIndex: 35,
+                    coding: 36.0,
+                    reasoning: 34.0,
+                    multimodal: 74.0,
+                    automation: 50.0
+                },
+                highlights: 'Niski koszt ($0.30 Input), darmowy tier w AI Studio i 1M kontekstu do masowej obróbki dokumentów.',
+                useCases: 'Masowe przetwarzanie tekstu, klasyfikacja, ekstrakcja danych niskim kosztem.'
+            },
+            {
+                id: 'gemini-2.5-flash-lite',
+                name: 'Gemini 2.5 Flash-Lite',
+                series: 'gen3',
+                badge: 'Ultra-Budżet',
+                badgeColor: 'teal',
+                releaseDate: '2025/2026',
+                priceInput: 0.10,
+                priceOutput: 0.40,
+                priceCached: 0.01,
+                batchInput: 0.05,
+                batchOutput: 0.20,
+                futurePriceInput: 0.10,
+                futurePriceOutput: 0.40,
+                futureNote: null,
+                longContextSurcharge: false,
+                contextWindow: '1M',
+                speed: '~260 tok/s',
+                freeTier: true,
+                benchmarks: {
+                    aaIndex: 26,
+                    coding: 25.0,
+                    reasoning: 22.0,
+                    multimodal: 65.0,
+                    automation: 38.0
+                },
+                highlights: 'Najtańszy model w ofercie ($0.10 Input / $0.40 Output, $0.01 Cached) z darmowym tierem.',
+                useCases: 'Ekstremalnie tanie zadania o dużej skali, prosta moderacja, tagowanie.'
+            }
+        ];
+
+        // Konfiguracja zadań dla Kreatora Modelu
+        const TASK_TYPES = [
+            { id: 'coding', label: 'Programowanie i agenci kodu', icon: 'code-2', desc: 'Refaktoryzacja, CursorBench, agenci SWE' },
+            { id: 'multimodal', label: 'Analiza długich wideo / Multimodalność', icon: 'video', desc: 'LVBench, wideo 1h+, audio i obrazy' },
+            { id: 'enterprise', label: 'Prawo / Finanse / Praca biurowa', icon: 'briefcase', desc: 'AutomationBench, analiza umów, raporty' },
+            { id: 'chatbot', label: 'Czatbot i obsługa w czasie rzeczywistym', icon: 'message-square', desc: 'Niska latencja, wysoka przepustowość' },
+            { id: 'extraction', label: 'Masowe przetwarzanie / Ekstrakcja', icon: 'database', desc: 'Tagowanie, JSON, miliony rekordów' },
+            { id: 'science', label: 'Nauka i zaawansowane rozumowanie', icon: 'brain-circuit', desc: 'HLE-Diamond, matematyka, badania R&D' }
+        ];
+
+        const PRIORITIES = [
+            { id: 'intelligence', label: 'Maksymalna inteligencja', icon: 'award', desc: 'Bezkompromisowa jakość i precyzja' },
+            { id: 'value', label: 'Najlepszy stosunek ceny do jakości', icon: 'scale', desc: 'Optymalna efektywność kosztowa' },
+            { id: 'budget', label: 'Najniższy koszt / Budżet', icon: 'piggy-bank', desc: 'Minimalizacja rachunku za API' },
+            { id: 'speed', label: 'Szybkość odpowiedzi', icon: 'zap', desc: 'Najwyższa liczba tokenów/sekundę' }
+        ];
+
+        // Stan aplikacji
+        let state = {
+            activeTab: 'recommender',
+            selectedTask: 'coding',
+            selectedPriority: 'value',
+            onlyFreeTier: false,
+            selectedCompareIds: ['gemini-4-neon', 'gemini-4-hydrogen']
+        };
+
+        // =========================================================================
+        // 2. INICJALIZACJA I NAWIGACJA
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initRecommenderUI();
+            updateRecommender();
+            updateCalculator();
+            renderTable();
+            updateCompareBadge();
+            lucide.createIcons();
+
+            // Obsługa responsywności wykresu Canvas
+            window.addEventListener('resize', () => {
+                if (state.activeTab === 'benchmarks') {
+                    drawParetoChart();
+                }
+            });
+        });
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            if (state.activeTab === 'benchmarks') {
+                drawParetoChart();
+            }
+        }
+
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+
+            // Style desktopowych zakładek
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'dark:text-slate-400');
+            });
+            const activeDesktopBtn = document.getElementById(`tab-btn-${tabId}`);
+            if (activeDesktopBtn) {
+                activeDesktopBtn.classList.add('bg-white', 'dark:bg-slate-800', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+                activeDesktopBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+            }
+
+            // Style mobilnych zakładek
+            document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'dark:text-slate-400');
+            });
+            const activeMobBtn = document.getElementById(`mob-tab-btn-${tabId}`);
+            if (activeMobBtn) {
+                activeMobBtn.classList.add('bg-white', 'dark:bg-slate-800', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+                activeMobBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+            }
+
+            if (tabId === 'benchmarks') {
+                setTimeout(drawParetoChart, 50);
+            }
+            lucide.createIcons();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-message');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // =========================================================================
+        // 3. MODUŁ 1: KREATOR WYBORU MODELU (ALGORYTM REKOMENDACJI)
+        // =========================================================================
+        function initRecommenderUI() {
+            const taskContainer = document.getElementById('task-options');
+            taskContainer.innerHTML = TASK_TYPES.map(t => `
+                <button type="button" onclick="selectTask('${t.id}')" id="task-card-${t.id}"
+                    class="task-card text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${state.selectedTask === t.id ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500' : 'border-slate-200 dark:border-google-borderDark hover:border-blue-400'}">
+                    <div class="p-2 rounded-lg bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm shrink-0">
+                        <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-semibold leading-snug">${t.label}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${t.desc}</div>
+                    </div>
+                </button>
+            `).join('');
+
+            const prioContainer = document.getElementById('priority-options');
+            prioContainer.innerHTML = PRIORITIES.map(p => `
+                <button type="button" onclick="selectPriority('${p.id}')" id="prio-card-${p.id}"
+                    class="prio-card text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${state.selectedPriority === p.id ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 ring-1 ring-indigo-500' : 'border-slate-200 dark:border-google-borderDark hover:border-indigo-400'}">
+                    <div class="p-2 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm shrink-0">
+                        <i data-lucide="${p.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-semibold leading-snug">${p.label}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${p.desc}</div>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function selectTask(taskId) {
+            state.selectedTask = taskId;
+            initRecommenderUI();
+            updateRecommender();
+            lucide.createIcons();
+        }
+
+        function selectPriority(prioId) {
+            state.selectedPriority = prioId;
+            initRecommenderUI();
+            updateRecommender();
+            lucide.createIcons();
+        }
+
+        function updateRecommender() {
+            const reqFree = document.getElementById('req-free-tier').checked;
+            const reqLongContext = document.getElementById('req-long-context').checked;
+            const reqBatch = document.getElementById('req-batch').checked;
+            const useFuturePrices = document.getElementById('rec-future-prices').checked;
+
+            let candidates = GEMINI_MODELS.filter(m => {
+                if (reqFree && !m.freeTier) return false;
+                return true;
+            });
+
+            // Obliczanie wyniku dopasowania dla każdego kandydata
+            const scored = candidates.map(model => {
+                const pIn = useFuturePrices ? model.futurePriceInput : model.priceInput;
+                const pOut = useFuturePrices ? model.futurePriceOutput : model.priceOutput;
+                const blendedPrice = (pIn * 3 + pOut) / 4; // Średni ważony koszt 1M tok.
+
+                // 1. Wynik zadaniowy (0 - 100)
+                let taskScore = 0;
+                switch (state.selectedTask) {
+                    case 'coding':
+                        taskScore = (model.benchmarks.coding * 0.65) + (model.benchmarks.reasoning * 0.35);
+                        break;
+                    case 'multimodal':
+                        taskScore = (model.benchmarks.multimodal * 0.80) + (model.benchmarks.aaIndex * 0.20);
+                        break;
+                    case 'enterprise':
+                        taskScore = (model.benchmarks.automation * 0.65) + (model.benchmarks.reasoning * 0.35);
+                        break;
+                    case 'chatbot':
+                        const speedVal = parseInt(model.speed.replace(/\D/g, '')) || 100;
+                        const speedNorm = Math.min(100, (speedVal / 260) * 100);
+                        taskScore = (speedNorm * 0.55) + (model.benchmarks.aaIndex * 0.45);
+                        break;
+                    case 'extraction':
+                        const cheapBonus = Math.max(0, 100 - (blendedPrice * 14));
+                        taskScore = (cheapBonus * 0.60) + (model.benchmarks.automation * 0.40);
+                        break;
+                    case 'science':
+                        taskScore = (model.benchmarks.reasoning * 0.65) + (model.benchmarks.aaIndex * 0.35);
+                        break;
+                }
+
+                // 2. Modyfikator priorytetu
+                let priorityScore = 0;
+                const intelNorm = (model.benchmarks.aaIndex / 61) * 100;
+                const costEfficiency = Math.max(5, 100 - (blendedPrice * 11));
+                const speedNum = parseInt(model.speed.replace(/\D/g, '')) || 100;
+                const speedScore = Math.min(100, (speedNum / 260) * 100);
+
+                if (state.selectedPriority === 'intelligence') {
+                    priorityScore = intelNorm;
+                } else if (state.selectedPriority === 'value') {
+                    // Stosunek jakości do ceny (faworyzuje Hydrogen, Carbon promo, 3.8 Flash)
+                    priorityScore = (intelNorm * 0.55) + (costEfficiency * 0.45);
+                } else if (state.selectedPriority === 'budget') {
+                    priorityScore = costEfficiency;
+                } else if (state.selectedPriority === 'speed') {
+                    priorityScore = speedScore;
+                }
+
+                // Kara za dopłatę >200k kontekstu jeśli użytkownik tego wymaga
+                let contextPenalty = (reqLongContext && model.longContextSurcharge) ? 18 : 0;
+
+                // Łączny wynik surowy
+                let rawTotal = (taskScore * 0.55) + (priorityScore * 0.45) - contextPenalty;
+
+                return {
+                    model,
+                    pIn,
+                    pOut,
+                    rawTotal,
+                    reqBatch,
+                    reqLongContext,
+                    useFuturePrices
+                };
+            });
+
+            // Sortowanie malejąco
+            scored.sort((a, b) => b.rawTotal - a.rawTotal);
+
+            // Normalizacja na procent dopasowania (np. zwycięzca 94-99%)
+            const maxScore = scored[0]?.rawTotal || 100;
+            scored.forEach((item, idx) => {
+                if (idx === 0) {
+                    item.matchPercent = Math.min(99, Math.max(88, Math.round(item.rawTotal * 1.12)));
+                } else {
+                    const ratio = item.rawTotal / maxScore;
+                    item.matchPercent = Math.max(45, Math.round(scored[0].matchPercent * ratio));
+                }
+            });
+
+            renderRecommenderResults(scored);
+        }
+
+        function renderRecommenderResults(scored) {
+            const container = document.getElementById('recommender-results');
+            if (!scored.length) {
+                container.innerHTML = `<div class="p-6 rounded-2xl bg-white dark:bg-google-cardDark border border-slate-200 dark:border-google-borderDark text-center text-sm text-slate-500">Brak modeli spełniających wybrane kryteria.</div>`;
+                return;
+            }
+
+            const winner = scored[0];
+            const runnerUp = scored[1];
+
+            const buildReason = (item) => {
+                const m = item.model;
+                const reasons = [];
+                if (state.selectedTask === 'coding') reasons.push(`wynik Kodowanie: <strong>${m.benchmarks.coding}%</strong> (CursorBench 4.1)`);
+                if (state.selectedTask === 'multimodal') reasons.push(`lider Multimodalności LVBench: <strong>${m.benchmarks.multimodal}%</strong>`);
+                if (state.selectedTask === 'enterprise') reasons.push(`AutomationBench: <strong>${m.benchmarks.automation}%</strong>`);
+                if (state.selectedTask === 'science') reasons.push(`HLE-Diamond: <strong>${m.benchmarks.reasoning}%</strong>`);
+                if (state.selectedTask === 'chatbot') reasons.push(`prędkość generowania <strong>${m.speed}</strong>`);
+                if (state.selectedTask === 'extraction') reasons.push(`niska stawka wejściowa <strong>$${item.pIn.toFixed(2)}/1M</strong>`);
+
+                reasons.push(`AA Intelligence Index: <strong>${m.benchmarks.aaIndex}</strong>`);
+                if (item.reqBatch) {
+                    reasons.push(`z Batch API koszt spada do <strong>$${(item.pIn * 0.5).toFixed(2)} / $${(item.pOut * 0.5).toFixed(2)}</strong>`);
+                }
+                return reasons.join(', ');
+            };
+
+            const renderCard = (item, isWinner) => {
+                const m = item.model;
+                const displayIn = item.reqBatch ? (item.pIn * 0.5) : item.pIn;
+                const displayOut = item.reqBatch ? (item.pOut * 0.5) : item.pOut;
+
+                return `
+                <div class="p-5 sm:p-6 rounded-2xl border transition-all ${isWinner
+                    ? 'bg-gradient-to-br from-blue-50/90 via-white to-indigo-50/70 dark:from-blue-950/40 dark:via-google-cardDark dark:to-indigo-950/30 border-blue-400 dark:border-blue-600 shadow-md'
+                    : 'bg-white dark:bg-google-cardDark border-google-borderLight dark:border-google-borderDark shadow-sm'}">
+                    
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${isWinner ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}">
+                                    ${isWinner ? '★ Najlepszy wybór' : 'Alternatywa'}
+                                </span>
+                                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">${m.id}</span>
+                            </div>
+                            <h3 class="text-xl font-extrabold mt-2">${m.name}</h3>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-2xl font-black ${isWinner ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300'}">
+                                ${item.matchPercent}%
+                            </div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Dopasowanie</div>
+                        </div>
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
+                        Rekomendowany ze względu na: ${buildReason(item)}.
+                    </p>
+
+                    <!-- Pigułki cenowe i parametrów -->
+                    <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800 text-center">
+                        <div class="p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+                            <div class="text-[10px] text-slate-500 uppercase">Input / 1M</div>
+                            <div class="font-mono font-bold text-sm mt-0.5">$${displayIn.toFixed(2)}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+                            <div class="text-[10px] text-slate-500 uppercase">Output / 1M</div>
+                            <div class="font-mono font-bold text-sm mt-0.5">$${displayOut.toFixed(2)}</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+                            <div class="text-[10px] text-slate-500 uppercase">AA Index</div>
+                            <div class="font-mono font-bold text-sm text-indigo-600 dark:text-indigo-400 mt-0.5">${m.benchmarks.aaIndex} pkt</div>
+                        </div>
+                    </div>
+
+                    ${(!item.useFuturePrices && m.futureNote) ? `
+                        <div class="mt-3 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/50 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Cena promocyjna. ${m.futureNote}</span>
+                        </div>
+                    ` : ''}
+
+                    <div class="mt-4 flex items-center justify-between gap-2">
+                        <button onclick="switchTab('calculator')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                            Policz koszt w kalkulatorze <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="toggleCompareModel('${m.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                            ${state.selectedCompareIds.includes(m.id) ? '✓ W porównaniu' : '+ Porównaj'}
+                        </button>
+                    </div>
+                </div>`;
+            };
+
+            container.innerHTML = renderCard(winner, true) + (runnerUp ? renderCard(runnerUp, false) : '');
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 4. MODUŁ 2: KALKULATOR KOSZTÓW API
+        // =========================================================================
+        function syncCalcSlider(field, val) {
+            document.getElementById(`calc-${field}-num`).value = val;
+            updateCalculator();
+        }
+
+        function syncCalcInput(field, val) {
+            const num = Math.max(0, Number(val) || 0);
+            const slider = document.getElementById(`calc-${field}`);
+            if (num <= Number(slider.max)) {
+                slider.value = num;
+            }
+            updateCalculator();
+        }
+
+        function updateCalculator() {
+            const requests = Math.max(0, Number(document.getElementById('calc-requests-num').value) || 0);
+            const inputPerReq = Math.max(0, Number(document.getElementById('calc-input-num').value) || 0);
+            const outputPerReq = Math.max(0, Number(document.getElementById('calc-output-num').value) || 0);
+            const cachePercent = Number(document.getElementById('calc-cache').value) || 0;
+            const isBatch = document.getElementById('batch-toggle').checked;
+            const isFuture = document.getElementById('future-pricing-toggle').checked;
+
+            document.getElementById('calc-cache-val').textContent = `${cachePercent}%`;
+
+            // Odznaka trybu cenowego
+            const modeBadge = document.getElementById('calc-mode-badge');
+            if (isFuture) {
+                modeBadge.textContent = 'Symulacja: Ceny po podwyżkach (Grudzień 2026 / Styczeń 2027)';
+                modeBadge.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
+            } else {
+                modeBadge.textContent = 'Ceny aktualne: Listopad 2026';
+                modeBadge.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300';
+            }
+
+            const totalInputTokens = requests * inputPerReq;
+            const totalOutputTokens = requests * outputPerReq;
+
+            document.getElementById('summary-total-input').textContent = `${(totalInputTokens / 1_000_000).toFixed(2)}M tok.`;
+            document.getElementById('summary-total-output').textContent = `${(totalOutputTokens / 1_000_000).toFixed(2)}M tok.`;
+
+            const cacheRatio = cachePercent / 100;
+            const uncachedInputTokens = totalInputTokens * (1 - cacheRatio);
+            const cachedInputTokens = totalInputTokens * cacheRatio;
+
+            const results = GEMINI_MODELS.map(model => {
+                let pIn = isFuture ? model.futurePriceInput : model.priceInput;
+                let pOut = isFuture ? model.futurePriceOutput : model.priceOutput;
+                // Proporcjonalne skalowanie ceny cached przy wzroście ceny bazowej
+                const priceMultiplier = pIn / model.priceInput;
+                let pCached = model.priceCached * priceMultiplier;
+
+                // Dopłata w Gemini 3.1 Pro powyżej 200k tokenów na zapytanie
+                let surchargeApplied = false;
+                if (model.longContextSurcharge && inputPerReq > 200000) {
+                    pIn = 4.00;
+                    pOut = 18.00;
+                    pCached = 0.40;
+                    surchargeApplied = true;
+                }
+
+                // Batch API daje -50% zniżki
+                const batchFactor = isBatch ? 0.5 : 1.0;
+
+                const costUncached = (uncachedInputTokens / 1_000_000) * pIn * batchFactor;
+                const costCached = (cachedInputTokens / 1_000_000) * pCached * batchFactor;
+                const costOutput = (totalOutputTokens / 1_000_000) * pOut * batchFactor;
+
+                const totalUsd = costUncached + costCached + costOutput;
+                const totalPln = totalUsd * 4.0;
+
+                return {
+                    model,
+                    totalUsd,
+                    totalPln,
+                    surchargeApplied
+                };
+            });
+
+            // Sortowanie od najtańszego
+            results.sort((a, b) => a.totalUsd - b.totalUsd);
+            const maxUsd = Math.max(...results.map(r => r.totalUsd), 0.01);
+
+            const container = document.getElementById('calculator-bars-container');
+            container.innerHTML = results.map((item, index) => {
+                const widthPct = Math.max(2, (item.totalUsd / maxUsd) * 100);
+                const isCheapest = index === 0;
+                const barColor = isCheapest
+                    ? 'bg-emerald-500'
+                    : item.model.series === 'gen4'
+                        ? 'bg-blue-500'
+                        : 'bg-indigo-400';
+
+                return `
+                <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/90 hover:border-blue-400/60 transition">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm">${item.model.name}</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
+                                AA: ${item.model.benchmarks.aaIndex}
+                            </span>
+                            ${isCheapest ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Najtańszy</span>' : ''}
+                            ${item.surchargeApplied ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">Stawka &gt;200k tok.</span>' : ''}
+                        </div>
+                        <div class="text-right font-mono">
+                            <span class="text-base font-extrabold text-slate-900 dark:text-white">$${item.totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 ml-1.5">(~${item.totalPln.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł)</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${widthPct}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 5. MODUŁ 3: TABELA PORÓWNAWCZA, WYKRES PARETO & HEAD-TO-HEAD
+        // =========================================================================
+        function toggleFreeFilter() {
+            state.onlyFreeTier = !state.onlyFreeTier;
+            const btn = document.getElementById('filter-free-btn');
+            if (state.onlyFreeTier) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'text-emerald-700', 'dark:text-emerald-300');
+            } else {
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'text-emerald-700', 'dark:text-emerald-300');
+            }
+            renderTable();
+        }
+
+        function getBadgeHTML(model) {
+            const colors = {
+                purple: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+                amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+                emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+                blue: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+                teal: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+                slate: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+            };
+            return `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${colors[model.badgeColor] || colors.slate}">${model.badge}</span>`;
+        }
+
+        function renderBenchmarkBar(val, maxVal = 100, colorClass = 'bg-blue-500') {
+            const pct = Math.min(100, (val / maxVal) * 100);
+            return `
+                <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs font-semibold w-11">${val.toFixed(1)}%</span>
+                    <div class="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden min-w-[55px]">
+                        <div class="h-full ${colorClass} rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTable() {
+            const seriesFilter = document.getElementById('filter-series').value;
+            const sortBy = document.getElementById('sort-by').value;
+
+            let list = GEMINI_MODELS.filter(m => {
+                if (seriesFilter !== 'all' && m.series !== seriesFilter) return false;
+                if (state.onlyFreeTier && !m.freeTier) return false;
+                return true;
+            });
+
+            list.sort((a, b) => {
+                switch (sortBy) {
+                    case 'aaIndex-desc': return b.benchmarks.aaIndex - a.benchmarks.aaIndex;
+                    case 'price-asc': return a.priceInput - b.priceInput;
+                    case 'coding-desc': return b.benchmarks.coding - a.benchmarks.coding;
+                    case 'reasoning-desc': return b.benchmarks.reasoning - a.benchmarks.reasoning;
+                    case 'multimodal-desc': return b.benchmarks.multimodal - a.benchmarks.multimodal;
+                    case 'automation-desc': return b.benchmarks.automation - a.benchmarks.automation;
+                    default: return 0;
+                }
+            });
+
+            const tbody = document.getElementById('models-table-body');
+            tbody.innerHTML = list.map(m => {
+                const isChecked = state.selectedCompareIds.includes(m.id);
+                return `
+                <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-4 px-4 text-center">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCompareModel('${m.id}')" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                    </td>
+                    <td class="py-4 px-4">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900 dark:text-white">${m.name}</span>
+                            ${getBadgeHTML(m)}
+                            ${m.freeTier ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">FREE</span>' : ''}
+                        </div>
+                        <div class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">${m.id} • Kontekst: ${m.contextWindow}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1" title="${m.useCases}">${m.useCases}</div>
+                    </td>
+                    <td class="py-4 px-4 font-mono text-xs">
+                        <div class="font-bold text-slate-900 dark:text-slate-100">
+                            $${m.priceInput.toFixed(2)} <span class="text-slate-400 font-normal">/</span> $${m.priceOutput.toFixed(2)}
+                        </div>
+                        <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                            Cached: $${m.priceCached.toFixed(3)}
+                        </div>
+                        ${m.futureNote ? `<div class="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">${m.futureNote}</div>` : ''}
+                    </td>
+                    <td class="py-4 px-4 text-center">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl font-mono font-extrabold text-sm bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            ${m.benchmarks.aaIndex}
+                        </span>
+                    </td>
+                    <td class="py-4 px-4">${renderBenchmarkBar(m.benchmarks.coding, 100, 'bg-blue-500')}</td>
+                    <td class="py-4 px-4">${renderBenchmarkBar(m.benchmarks.reasoning, 100, 'bg-purple-500')}</td>
+                    <td class="py-4 px-4">${renderBenchmarkBar(m.benchmarks.multimodal, 100, 'bg-emerald-500')}</td>
+                    <td class="py-4 px-4">${renderBenchmarkBar(m.benchmarks.automation, 100, 'bg-amber-500')}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 6. WYKRES ROZRZUTU (SCATTER PLOT + GRANICA PARETO) NA CANVAS
+        // =========================================================================
+        let chartPoints = [];
+
+        function drawParetoChart() {
+            const canvas = document.getElementById('paretoCanvas');
+            const wrapper = document.getElementById('scatter-wrapper');
+            if (!canvas || !wrapper) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = wrapper.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const width = rect.width;
+            const height = rect.height;
+
+            const pad = { top: 32, right: 45, bottom: 48, left: 56 };
+            const plotW = width - pad.left - pad.right;
+            const plotH = height - pad.top - pad.bottom;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Przygotowanie punktów (X: średni koszt mieszany 3:1 Input/Output, Y: AA Index)
+            const points = GEMINI_MODELS.map(m => {
+                const blended = (m.priceInput * 3 + m.priceOutput) / 4;
+                return {
+                    model: m,
+                    cost: blended,
+                    score: m.benchmarks.aaIndex
+                };
+            });
+
+            // Wyznaczenie granicy Pareto (modele niezdominowane: dla niższej lub równej ceny mają najwyższy AA Index)
+            const sortedByCost = [...points].sort((a, b) => a.cost - b.cost);
+            let maxScoreSoFar = -1;
+            const paretoFrontier = [];
+            sortedByCost.forEach(p => {
+                if (p.score > maxScoreSoFar) {
+                    p.isPareto = true;
+                    maxScoreSoFar = p.score;
+                    paretoFrontier.push(p);
+                } else {
+                    p.isPareto = false;
+                }
+            });
+
+            // Skale osi
+            const maxX = 6.8;
+            const minY = 20;
+            const maxY = 66;
+
+            const toX = (cost) => pad.left + (cost / maxX) * plotW;
+            const toY = (score) => pad.top + plotH - ((score - minY) / (maxY - minY)) * plotH;
+
+            // Siatka pozioma i etykiety Y
+            ctx.strokeStyle = isDark ? '#282a2d' : '#e2e8f0';
+            ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.lineWidth = 1;
+
+            for (let yVal = 25; yVal <= 65; yVal += 10) {
+                const y = toY(yVal);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(width - pad.right, y);
+                ctx.stroke();
+
+                ctx.textAlign = 'right';
+                ctx.fillText(yVal.toString(), pad.left - 10, y + 4);
+            }
+
+            // Siatka pionowa i etykiety X
+            for (let xVal = 0; xVal <= 6; xVal += 1) {
+                const x = toX(xVal);
+                ctx.beginPath();
+                ctx.moveTo(x, pad.top);
+                ctx.lineTo(x, height - pad.bottom);
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.fillText(`$${xVal}`, x, height - pad.bottom + 18);
+            }
+
+            // Opisy osi
+            ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+            ctx.font = '600 11px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Średni koszt mieszany (3:1 Input/Output za 1M tokenów w USD)', pad.left + plotW / 2, height - 10);
+
+            ctx.save();
+            ctx.translate(16, pad.top + plotH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('AA Intelligence Index', 0, 0);
+            ctx.restore();
+
+            // Rysowanie linii Pareto Frontier
+            if (paretoFrontier.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                paretoFrontier.forEach((p, idx) => {
+                    const px = toX(p.cost);
+                    const py = toY(p.score);
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Rysowanie punktów modeli i etykiet
+            chartPoints = points.map(p => {
+                const cx = toX(p.cost);
+                const cy = toY(p.score);
+
+                // Poświata punktu
+                ctx.beginPath();
+                ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+                ctx.fillStyle = p.isPareto ? 'rgba(16, 185, 129, 0.2)' : 'rgba(59, 130, 246, 0.2)';
+                ctx.fill();
+
+                // Główny punkt
+                ctx.beginPath();
+                ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+                ctx.fillStyle = p.isPareto ? '#10b981' : '#3b82f6';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = isDark ? '#131314' : '#ffffff';
+                ctx.stroke();
+
+                // Etykieta tekstowa obok punktu
+                ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+                ctx.font = '600 11px "Inter", sans-serif';
+                const shortName = p.model.name.replace('Gemini ', 'G');
+                const offsetX = cx > width - 115 ? -10 : 10;
+                const offsetY = p.model.id === 'gemini-4-argon' ? 14 : -8;
+                ctx.textAlign = cx > width - 115 ? 'right' : 'left';
+                ctx.fillText(shortName, cx + offsetX, cy + offsetY);
+
+                return { ...p, cx, cy };
+            });
+
+            // Interakcja najechania myszą / dotyk na Canvas
+            canvas.onmousemove = (e) => handleChartHover(e, canvas);
+            canvas.onmouseleave = () => {
+                document.getElementById('chart-tooltip').classList.add('hidden');
+            };
+        }
+
+        function handleChartHover(e, canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            let closest = null;
+            let minDist = 24;
+
+            chartPoints.forEach(p => {
+                const dist = Math.hypot(mouseX - p.cx, mouseY - p.cy);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closest = p;
+                }
+            });
+
+            const tooltip = document.getElementById('chart-tooltip');
+            if (closest) {
+                const m = closest.model;
+                tooltip.innerHTML = `
+                    <div class="font-bold text-sm text-white flex items-center justify-between gap-2">
+                        <span>${m.name}</span>
+                        ${closest.isPareto ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Pareto</span>' : ''}
+                    </div>
+                    <div class="text-slate-300 mt-1.5 space-y-1 font-mono text-[11px]">
+                        <div>AA Index: <strong class="text-blue-400">${m.benchmarks.aaIndex} pkt</strong></div>
+                        <div>Input / Output: <strong>$${m.priceInput.toFixed(2)} / $${m.priceOutput.toFixed(2)}</strong></div>
+                        <div>Kodowanie: <strong>${m.benchmarks.coding}%</strong> | HLE: <strong>${m.benchmarks.reasoning}%</strong></div>
+                    </div>
+                `;
+                tooltip.classList.remove('hidden');
+
+                let leftPos = closest.cx + 14;
+                if (leftPos + 220 > rect.width) leftPos = closest.cx - 225;
+                let topPos = closest.cy - 20;
+                if (topPos < 10) topPos = 10;
+
+                tooltip.style.left = `${leftPos}px`;
+                tooltip.style.top = `${topPos}px`;
+            } else {
+                tooltip.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 7. PORÓWNYWARKA HEAD-TO-HEAD (2-3 MODELE OBOK SIEBIE)
+        // =========================================================================
+        function toggleCompareModel(modelId) {
+            const idx = state.selectedCompareIds.indexOf(modelId);
+            if (idx > -1) {
+                state.selectedCompareIds.splice(idx, 1);
+            } else {
+                if (state.selectedCompareIds.length >= 3) {
+                    showToast('Możesz porównać maksymalnie 3 modele jednocześnie.');
+                    renderTable();
+                    return;
+                }
+                state.selectedCompareIds.push(modelId);
+            }
+            updateCompareBadge();
+            renderTable();
+            updateRecommender();
+        }
+
+        function updateCompareBadge() {
+            document.getElementById('compare-count-badge').textContent = state.selectedCompareIds.length;
+        }
+
+        function openCompareModal() {
+            if (state.selectedCompareIds.length < 2) {
+                showToast('Zaznacz przynajmniej 2 modele w tabeli, aby je porównać.');
+                return;
+            }
+
+            const selectedModels = state.selectedCompareIds
+                .map(id => GEMINI_MODELS.find(m => m.id === id))
+                .filter(Boolean);
+
+            const content = document.getElementById('compare-modal-content');
+            content.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-${selectedModels.length} gap-4">
+                    ${selectedModels.map(m => `
+                        <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    ${getBadgeHTML(m)}
+                                    <span class="text-xs font-mono text-slate-400">${m.releaseDate}</span>
+                                </div>
+                                <h4 class="text-xl font-extrabold mt-2">${m.name}</h4>
+                                <p class="text-xs font-mono text-slate-500">${m.id}</p>
+                                <p class="text-xs text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${m.highlights}</p>
+                            </div>
+
+                            <div class="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Cena Input / Output:</span>
+                                    <span class="font-mono font-bold">$${m.priceInput.toFixed(2)} / $${m.priceOutput.toFixed(2)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Context Caching:</span>
+                                    <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">$${m.priceCached.toFixed(3)} / 1M</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Szybkość:</span>
+                                    <span class="font-mono font-semibold">${m.speed}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Darmowy tier AI Studio:</span>
+                                    <span class="font-semibold">${m.freeTier ? 'Tak (z limitami)' : 'Nie'}</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span>AA Intelligence Index</span>
+                                    <span class="font-mono text-indigo-600 dark:text-indigo-400">${m.benchmarks.aaIndex} pkt</span>
+                                </div>
+                                <div class="text-xs">
+                                    <div class="flex justify-between mb-1"><span>Kodowanie</span><span class="font-mono">${m.benchmarks.coding}%</span></div>
+                                    <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full"><div class="h-full bg-blue-500 rounded-full" style="width:${m.benchmarks.coding}%"></div></div>
+                                </div>
+                                <div class="text-xs">
+                                    <div class="flex justify-between mb-1"><span>Rozumowanie (HLE)</span><span class="font-mono">${m.benchmarks.reasoning}%</span></div>
+                                    <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full"><div class="h-full bg-purple-500 rounded-full" style="width:${m.benchmarks.reasoning}%"></div></div>
+                                </div>
+                                <div class="text-xs">
+                                    <div class="flex justify-between mb-1"><span>Multimodalność (LVBench)</span><span class="font-mono">${m.benchmarks.multimodal}%</span></div>
+                                    <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full"><div class="h-full bg-emerald-500 rounded-full" style="width:${m.benchmarks.multimodal}%"></div></div>
+                                </div>
+                                <div class="text-xs">
+                                    <div class="flex justify-between mb-1"><span>Automatyzacja</span><span class="font-mono">${m.benchmarks.automation}%</span></div>
+                                    <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full"><div class="h-full bg-amber-500 rounded-full" style="width:${m.benchmarks.automation}%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            document.getElementById('compare-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCompareModal() {
+            document.getElementById('compare-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wydatki Tracker</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f4f9; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); }
+        h1 { color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .input-section, .analysis-section, .filter-section { margin-bottom: 30px; padding: 20px; border: 1px solid #ddd; border-radius: 6px; }
+        .input-section h2, .analysis-section h2, .filter-section h2 { margin-top: 0; color: #555; }
+        input[type="file"], button { padding: 10px 15px; margin-right: 10px; border: none; border-radius: 4px; cursor: pointer; }
+        button { background-color: #007bff; color: white; transition: background-color 0.2s; }
+        button:hover { background-color: #0056b3; }
+        .summary-card { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; }
+        .card { background-color: #e9ecef; padding: 15px; border-radius: 4px; flex-basis: calc(25% - 20px); min-width: 200px; text-align: center; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); }
+        .card h3 { margin-top: 0; color: #007bff; }
+        .card p { font-size: 1.8em; font-weight: bold; color: #333; }
+
+        /* Tabela */
+        #data-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        #data-table th, #data-table td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        #data-table th { background-color: #333; color: white; position: sticky; top: 0; }
+        #data-table tbody tr:nth-child(even) { background-color: #f9f9f9; }
+
+        /* Filtry i Grupowanie */
+        .flex-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
+        .flex-row label { font-weight: bold; margin-right: 5px; }
+        .flex-row select, .flex-row input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>💳 Wydatki Tracker</h1>
+
+        <!-- Sekcja Wprowadzania Danych -->
+        <div class="input-section">
+            <h2>📂 Wczytaj dane z pliku CSV</h2>
+            <input type="file" id="csvFileInput" accept=".csv">
+            <button onclick="loadCSVFile()">Wczytaj CSV</button>
+            <p id="file-status" style="color: red; margin-top: 10px;"></p>
+        </div>
+
+        <!-- Sekcja Analizy i Podsumowania -->
+        <div class="analysis-section">
+            <h2>📈 Analiza Wydatków</h2>
+            <div class="summary-card" id="summary-cards">
+                <div class="card"><h3>Suma wszystkich wydatków</h3><p id="total-spent">0.00 PLN</p></div>
+                <div class="card"><h3>Liczba rekordów</h3><p id="total-records">0</p></div>
+                <div class="card"><h3>Walut użyte</h3><p id="currency-count">0</p></div>
+            </div>
+        </div>
+
+        <!-- Sekcja Filtrowania -->
+        <div class="filter-section">
+            <h2>🔍 Filtrowanie i Grupowanie</h2>
+            <div class="flex-row">
+                <div>
+                    <label for="filterCategory">Kategoria:</label>
+                    <select id="filterCategory">
+                        <option value="">Wszystkie</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterCurrency">Waluta:</label>
+                    <select id="filterCurrency">
+                        <option value="">Wszystkie</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="startDate">Od:</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div>
+                    <label for="endDate">Do:</label>
+                    <input type="date" id="endDate">
+                </div>
+                <button onclick="applyFilters()">Filtruj</button>
+                <button onclick="showAllData()">Pokaż wszystkie</button>
+            </div>
+        </div>
+
+        <!-- Tabela Wyświetlania Danych -->
+        <h2>📊 Przeglądane dane</h2>
+        <table id="data-table">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Kategoria</th>
+                    <th>Opis</th>
+                    <th>Kwota</th>
+                    <th>Waluta</th>
+                </tr>
+            </thead>
+            <tbody id="data-body">
+                <!-- Tutaj zostaną wstawione dane -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Globalne zmienna przechowująca wszystkie załadowane dane
+        let allExpenses = [];
+
+        /**
+         * Ładuje plik CSV z wybranego elementu input i parse'uje go.
+         */
+        function loadCSVFile() {
+            const fileInput = document.getElementById('csvFileInput');
+            const file = fileInput.files[0];
+            const fileStatus = document.getElementById('file-status');
+
+            if (!file) {
+                fileStatus.textContent = "Proszę wybrać plik.";
+                return;
+            }
+
+            fileStatus.textContent = "Wczytywanie i parsowanie pliku...";
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const csvText = e.target.result;
+                try {
+                    // Parsowanie CSV
+                    const lines = csvText.trim().split('\\n');
+                    if (lines.length === 0) {
+                        fileStatus.textContent = "Plik jest pusty.";
+                        allExpenses = [];
+                        return;
+                    }
+
+                    // Zakładamy, że pierwszy wiersz to nagłówki (wg standardu)
+                    const headers = lines[0].split(',').map(h => h.trim());
+                    
+                    // Przechodzimy do następnych wierszy (dane)
+                    const dataLines = lines.slice(1);
+                    
+                    let parsedData = [];
+                    for (let i = 0; i < dataLines.length; i++) {
+                        const values = dataLines[i].split(',');
+                        if (values.length !== headers.length) {
+                            console.warn(`Wiersz ${i+2} ma nieprawidłową liczbę kolumn: ${dataLines[i]}`);
+                            continue;
+                        }
+                        
+                        const record = {};
+                        let isValid = true;
+                        headers.forEach((header, index) => {
+                            let value = values[index].trim();
+                            record[header] = value;
+                        });
+
+                        // Walidacja podstawowa danych
+                        if (!record['Data'] || !record['Kategoria'] || !record['Opis'] || !record['Kwota'] || !record['Waluta']) {
+                            isValid = false;
+                        }
+                        if (isNaN(parseFloat(record['Kwota'])) || parseFloat(record['Kwota']) <= 0) {
+                            isValid = false;
+                        }
+
+                        if (isValid) {
+                            parsedData.push(record);
+                        }
+                    }
+
+                    if (parsedData.length > 0) {
+                        allExpenses = parsedData;
+                        fileStatus.textContent = `Sukces! Wczytano ${allExpenses.length} rekordów.`;
+                        resetAndDisplay(allExpenses);
+                    } else {
+                        fileStatus.textContent = "Błąd parsowania: Nie znaleziono żadnych poprawnych rekordów. Sprawdź format CSV.";
+                        allExpenses = [];
+                        document.getElementById('data-body').innerHTML = '';
+                    }
+
+                } catch (error) {
+                    fileStatus.textContent = `Wystąpił błąd podczas przetwarzania pliku: ${error.message}`;
+                    console.error(error);
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        /**
+         * Resetuje i wyświetla wszystkie dane, odświeżając analizę.
+         * @param {Array} data - Lista rekordów do wyświetlenia.
+         */
+        function resetAndDisplay(data) {
+            // 1. Wyczyść i ustaw dane
+            allExpenses = data;
+            
+            // 2. Aktualizuj analizę
+            updateSummary(allExpenses);
+
+            // 3. Wyczyść i uzupełnij filtry
+            populateFilters(allExpenses);
+
+            // 4. Wyświetl dane
+            displayData(allExpenses);
+        }
+
+        /**
+         * Wypełnia rozwijane listy (dropdowny) kategoriami i walutami.
+         * @param {Array} data - Lista wszystkich rekordów.
+         */
+        function populateFilters(data) {
+            const categories = new Set();
+            const currencies = new Set();
+
+            data.forEach(record => {
+                categories.add(record['Kategoria']);
+                currencies.add(record['Waluta']);
+            });
+
+            const catSelect = document.getElementById('filterCategory');
+            const currSelect = document.getElementById('filterCurrency');
+            
+            // Czyszczenie poprzednich opcji
+            catSelect.innerHTML = '<option value="">Wszystkie</option>';
+            currSelect.innerHTML = '<option value="">Wszystkie</option>';
+
+            // Wypełnianie kategorii
+            Array.from(categories).sort().forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                catSelect.appendChild(option);
+            });
+
+            // Wypełnianie walut
+            Array.from(currencies).sort().forEach(curr => {
+                const option = document.createElement('option');
+                option.value = curr;
+                option.textContent = curr;
+                currSelect.appendChild(option);
+            });
+        }
+
+        /**
+         * Wyświetla rekordy w tabeli.
+         * @param {Array} data - Lista rekordów do wyświetlenia.
+         */
+        function displayData(data) {
+            const dataBody = document.getElementById('data-body');
+            dataBody.innerHTML = ''; // Czyści tabelę
+            
+            if (data.length === 0) {
+                dataBody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #888;">Brak danych do wyświetlenia po zastosowaniu filtrów.</td></tr>';
+                return;
+            }
+
+            data.forEach(record => {
+                const row = dataBody.insertRow();
+                row.insertCell().textContent = record['Data'];
+                row.insertCell().textContent = record['Kategoria'];
+                row.insertCell().textContent = record['Opis'];
+                row.insertCell().textContent = parseFloat(record['Kwota']).toFixed(2);
+                row.insertCell().textContent = record['Waluta'];
+            });
+        }
+
+        /**
+         * Oblicza i aktualizuje podsumowania (analizę).
+         * @param {Array} data - Lista rekordów do analizy.
+         */
+        function updateSummary(data) {
+            const totalSpent = calculateTotal(data);
+            const totalRecords = data.length;
+            
+            // Obliczanie unikalnych walut
+            const uniqueCurrencies = new Set(data.map(record => record['Waluta']));
+            
+            document.getElementById('total-spent').textContent = `${totalSpent.toFixed(2)} PLN`;
+            document.getElementById('total-records').textContent = totalRecords;
+            document.getElementById('currency-count').textContent = uniqueCurrencies.size;
+        }
+
+        /**
+         * Sumuje wydatki z listy rekordów, przyjmując PLN jako domyślną walutę dla sumy głównej.
+         * W bardziej zaawansowanej wersji, należy grupować sumy według waluty.
+         * @param {Array} data - Lista rekordów.
+         * @returns {number} Całkowita suma wydatków w PLN.
+         */
+        function calculateTotal(data) {
+            let total = 0;
+            // Uproszczenie: Zakładamy, że wszystkie wydatki są konwersjonowane do PLN dla sumy podsumowującej.
+            // W prawdziwej aplikacji wymagana byłaby tabela kursów walut.
+            data.forEach(record => {
+                let kwota = parseFloat(record['Kwota']);
+                let waluta = record['Waluta'];
+                
+                // Proste traktowanie: jeśli waluta to PLN, dodajemy bezpośrednio.
+                // W przypadku innych walut, to jest miejsce na implementację kursów.
+                if (waluta.toUpperCase() === 'PLN') {
+                    total += kwota;
+                } else {
+                    // Symulacja kursu wymiany (np. 1 EUR = 4.3 PLN)
+                    let conversionRate = 1; 
+                    if (waluta.toUpperCase() === 'EUR') conversionRate = 4.3;
+                    
+                    total += kwota * conversionRate;
+                }
+            });
+            return total;
+        }
+
+        /**
+         * Filtruje dane na podstawie wartości wybranych z dropdownów i dat.
+         */
+        function applyFilters() {
+            const selectedCategory = document.getElementById('filterCategory').value;
+            const selectedCurrency = document.getElementById('filterCurrency').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            const filteredData = allExpenses.filter(record => {
+                let match = true;
+
+                // Filtr po Kategorii
+                if (selectedCategory && record['Kategoria'] !== selectedCategory) {
+                    match = false;
+                }
+
+                // Filtr po Walucie
+                if (selectedCurrency && record['Waluta'] !== selectedCurrency) {
+                    match = false;
+                }
+
+                // Filtr po Dacie (Data musi być stringiem i porównać się poprawnie)
+                if (startDate) {
+                    if (record['Data'] < startDate) {
+                        match = false;
+                    }
+                }
+
+                // Filtr po Dacie końcowej
+                if (endDate) {
+                    if (record['Data'] > endDate) {
+                        match = false;
+                    }
+                }
+
+                return match;
+            });
+            
+            // Po filtracji, wyświetlamy i aktualizujemy analizę
+            displayData(filteredData);
+            updateSummary(filteredData);
+        }
+
+        /**
+         * Usuwa filtry i wyświetla wszystkie dostępne dane.
+         */
+        function showAllData() {
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('filterCurrency').value = '';
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+            displayData(allExpenses);
+            updateSummary(allExpenses);
+        }
+    </script>
+</body>
+</html>
