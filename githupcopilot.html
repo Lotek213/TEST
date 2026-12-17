@@ -437,6 +437,20 @@
                 border-color: rgba(57, 197, 207, 0.35);
             }
 
+            .promotion-note {
+                margin-top: 6px;
+                padding: 6px 8px;
+                border: 1px solid rgba(210, 153, 34, 0.35);
+                border-radius: var(--radius-sm);
+                background: var(--amber-subtle);
+                font-size: 11px;
+                line-height: 1.45;
+            }
+
+            .promotion-note strong {
+                color: var(--amber);
+            }
+
             .sync-pill {
                 display: flex;
                 align-items: center;
@@ -1157,6 +1171,7 @@
                             <option value="longContext">Kontekst 1M</option>
                             <option value="agent">Cloud / Agent Mode</option>
                         </select>
+                        <label class="check-chip"><input type="checkbox" id="filterAvailableInPlan"> Tylko dostępne w wybranym planie</label>
                 </div>
                 <div style="font-size: 12px; color: var(--text-secondary);">
                     💡 Wskazówka: Standardowe podpowiedzi inline (<code>Tab</code>) oraz Next Edit Suggestions nie
@@ -1782,6 +1797,7 @@
             const LIVE_CACHE_KEY = "gh_copilot_live_models_v2";
             const LIVE_ENDPOINTS = {
                 pricingYaml: "https://raw.githubusercontent.com/github/docs/main/data/tables/copilot/models-and-pricing.yml",
+                pricingMarkdown: "https://raw.githubusercontent.com/github/docs/main/content/copilot/reference/copilot-billing/models-and-pricing.md",
                 plansYaml: "https://raw.githubusercontent.com/github/docs/main/data/tables/copilot/model-supported-plans.yml",
                 multipliersYaml: "https://raw.githubusercontent.com/github/docs/main/data/tables/copilot/annual-subscriber-model-multipliers.yml",
                 modelsDevJson: "https://models.dev/api.json"
@@ -1823,6 +1839,7 @@
                     provider: "all",
                     tier: "all",
                     capability: "all",
+                    availableInPlan: false,
                     sortKey: "coding",
                     sortDir: "desc"
                 },
@@ -1960,6 +1977,92 @@
                 const num = parseFloat(str.replace(/[^0-9.]/g, ""));
                 if (!Number.isFinite(num)) return null;
                 return num * 100;
+            }
+
+            function parsePromotionDate(value) {
+                const timestamp = Date.parse(`${value} UTC`);
+                return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : null;
+            }
+
+            function parsePromotionFootnotes(markdownText) {
+                const promotions = new Map();
+                let footnoteId = null;
+                let footnoteLines = [];
+
+                const saveFootnote = () => {
+                    if (!footnoteId) return;
+                    const text = footnoteLines.join(" ").replace(/\s+/g, " ").trim();
+                    const promo = text.match(/promotional pricing of \$([\d.]+) per 1M input tokens, \$([\d.]+) per 1M cached input tokens, and \$([\d.]+) per 1M output tokens until ([^.]+)\./i);
+                    const regular = text.match(/Starting ([^,]+,\s+\d{4}), pricing is \$([\d.]+) per 1M input tokens, \$([\d.]+) per 1M cached input tokens, and \$([\d.]+) per 1M output tokens/i);
+                    if (promo && regular) {
+                        const endsOn = parsePromotionDate(promo[4]);
+                        const regularStartsOn = parsePromotionDate(regular[1]);
+                        const promotionalCredits = {
+                            inputPer1M: parseUsdToCredits(promo[1]),
+                            cachedPer1M: parseUsdToCredits(promo[2]),
+                            outputPer1M: parseUsdToCredits(promo[3])
+                        };
+                        const regularCredits = {
+                            inputPer1M: parseUsdToCredits(regular[2]),
+                            cachedPer1M: parseUsdToCredits(regular[3]),
+                            outputPer1M: parseUsdToCredits(regular[4])
+                        };
+                        if (endsOn && endsOn === regularStartsOn && Object.values(promotionalCredits).every(Number.isFinite) && Object.values(regularCredits).every(Number.isFinite)) {
+                            promotions.set(footnoteId, { endsOn, promotionalCredits, regularCredits });
+                        }
+                    }
+                    footnoteId = null;
+                    footnoteLines = [];
+                };
+
+                String(markdownText || "").split(/\r?\n/).forEach(line => {
+                    const match = line.match(/^\[\^([\w-]+)\]:\s*(.*)$/);
+                    if (match) {
+                        saveFootnote();
+                        footnoteId = match[1];
+                        footnoteLines = [match[2]];
+                    } else if (footnoteId && /^\s*<!--/.test(line)) {
+                        saveFootnote();
+                    } else if (footnoteId && line.trim()) {
+                        footnoteLines.push(line.trim());
+                    }
+                });
+                saveFootnote();
+                return promotions;
+            }
+
+            function getPromotionForPricingRow(row, promotionsByFootnote) {
+                const references = String(row.model || "").matchAll(/\[\^([^\]]+)\]/g);
+                for (const [, footnoteId] of references) {
+                    const promotion = promotionsByFootnote.get(footnoteId);
+                    if (!promotion) continue;
+                    const rowCredits = {
+                        inputPer1M: parseUsdToCredits(row.input),
+                        cachedPer1M: parseUsdToCredits(row.cached_input),
+                        outputPer1M: parseUsdToCredits(row.output)
+                    };
+                    const ratesMatch = Object.keys(rowCredits).every(key =>
+                        Number.isFinite(rowCredits[key]) && Math.abs(rowCredits[key] - promotion.promotionalCredits[key]) < 0.000001
+                    );
+                    if (ratesMatch) return promotion;
+                }
+                return null;
+            }
+
+            function renderPromotionNote(model) {
+                const promotion = model.promotion;
+                if (!promotion) return "";
+                const now = new Date();
+                const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                if (today >= promotion.endsOn) return "";
+                const endDate = new Date(`${promotion.endsOn}T00:00:00Z`).toLocaleDateString("pl-PL", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC"
+                });
+                const regular = promotion.regularCredits;
+                return `<div class="promotion-note"><strong>Promocja cenowa do ${endDate}</strong><br>Po promocji (za 1M tokenów): input ${formatCredits(regular.inputPer1M)} · cached ${formatCredits(regular.cachedPer1M)} · output ${formatCredits(regular.outputPer1M)}</div>`;
             }
 
             function inferProvider(rawProvider, modelName, canonicalId) {
@@ -2104,6 +2207,7 @@
             function mergeLiveSources(payload) {
                 const byKey = new Map();
                 const builtinByKey = new Map();
+                const promotionsByFootnote = parsePromotionFootnotes(payload.pricingMarkdown);
                 BUILTIN_MODELS_DB.forEach(m => {
                     builtinByKey.set(normalizeModelKey(m.name), m);
                     builtinByKey.set(normalizeModelKey(m.id), m);
@@ -2258,6 +2362,9 @@
                         isNewFromApi: !builtin
                     };
 
+                    const promotion = defRow ? getPromotionForPricingRow(defRow, promotionsByFootnote) : null;
+                    if (promotion) model.promotion = promotion;
+
                     if (pGrp && pGrp.longRow) {
                         model.longContextPricing = {
                             threshold: pGrp.longRow.threshold || "> próg",
@@ -2392,14 +2499,16 @@
                 updateSyncStatusUi();
 
                 try {
-                    const [pricingRes, plansRes, multRes, devRes] = await Promise.allSettled([
+                    const [pricingRes, pricingMarkdownRes, plansRes, multRes, devRes] = await Promise.allSettled([
                         fetchWithTimeout(LIVE_ENDPOINTS.pricingYaml).then(r => r.text()),
+                        fetchWithTimeout(LIVE_ENDPOINTS.pricingMarkdown).then(r => r.text()),
                         fetchWithTimeout(LIVE_ENDPOINTS.plansYaml).then(r => r.text()),
                         fetchWithTimeout(LIVE_ENDPOINTS.multipliersYaml).then(r => r.text()),
                         fetchWithTimeout(LIVE_ENDPOINTS.modelsDevJson).then(r => r.json())
                     ]);
 
                     const pricingRows = pricingRes.status === "fulfilled" ? parseGitHubDocsYamlList(pricingRes.value) : [];
+                    const pricingMarkdown = pricingMarkdownRes.status === "fulfilled" ? pricingMarkdownRes.value : "";
                     const planRows = plansRes.status === "fulfilled" ? parseGitHubDocsYamlList(plansRes.value) : [];
                     const multiplierRows = multRes.status === "fulfilled" ? parseGitHubDocsYamlList(multRes.value) : [];
                     const modelsDevCopilot = (devRes.status === "fulfilled" && devRes.value && devRes.value["github-copilot"])
@@ -2418,10 +2527,11 @@
                         fetchedAt: Date.now(),
                         sources,
                         pricingRows,
+                        pricingMarkdown,
                         planRows,
                         multiplierRows,
                         modelsDevCopilot,
-                        incomplete: pricingRes.status !== "fulfilled" || multRes.status !== "fulfilled" || devRes.status !== "fulfilled"
+                        incomplete: pricingRes.status !== "fulfilled" || pricingMarkdownRes.status !== "fulfilled" || multRes.status !== "fulfilled" || devRes.status !== "fulfilled"
                     };
 
                     applyLivePayload(payload, "live");
@@ -2687,6 +2797,8 @@
                         </div>
                     </div>
 
+                    ${renderPromotionNote(m)}
+
                     <div class="rec-metrics">
                         <div>
                             <div class="metric-item-label">${state.billingMode === "credits" ? "Koszt tej sesji" : "Mnożnik Legacy"}</div>
@@ -2741,6 +2853,10 @@
                 $("#filterProvider").addEventListener("change", (e) => { state.catalog.provider = e.target.value; renderCatalog(); });
                 $("#filterTier").addEventListener("change", (e) => { state.catalog.tier = e.target.value; renderCatalog(); });
                 $("#filterCapability").addEventListener("change", (e) => { state.catalog.capability = e.target.value; renderCatalog(); });
+                $("#filterAvailableInPlan").addEventListener("change", (e) => {
+                    state.catalog.availableInPlan = e.target.checked;
+                    renderCatalog();
+                });
 
                 $$("#catalogTable th[data-sort]").forEach(th => {
                     th.addEventListener("click", () => {
@@ -2775,6 +2891,7 @@
                     if (state.catalog.capability === "thinking" && !m.capabilities.thinking) return false;
                     if (state.catalog.capability === "longContext" && m.contextK < 1000) return false;
                     if (state.catalog.capability === "agent" && !m.capabilities.agent) return false;
+                    if (state.catalog.availableInPlan && !isModelAvailableInPlan(m, state.planId)) return false;
                     if (state.catalog.search) {
                         const hay = `${m.name} ${m.provider} ${m.tier} ${m.summary} ${m.bestFor.join(" ")}`.toLowerCase();
                         if (!hay.includes(state.catalog.search)) return false;
@@ -2823,6 +2940,7 @@
                             ${m.capabilities.thinking ? '<span class="cap-tag">Thinking</span>' : ''}
                             ${m.capabilities.agent ? '<span class="cap-tag">Agent</span>' : ''}
                         </div>
+                        ${renderPromotionNote(m)}
                     </td>
                     <td><span class="badge badge-provider">${escapeHtml(m.provider)}</span></td>
                     <td><span class="badge ${getTierBadgeClass(m.tier)}">${m.tier}</span></td>
